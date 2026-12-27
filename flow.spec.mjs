@@ -1,0 +1,34 @@
+import {expect,test} from '@playwright/test';
+
+test('reserva administrativa, calendario y planificación como Trip Leader',async({page},testInfo)=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'Administración',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Operaciones del día'})).toBeVisible();
+  await page.getByRole('button',{name:'Nueva reserva'}).click();
+  const form=page.getByRole('dialog');
+  const name='Paula Fuentes '+testInfo.project.name;
+  await form.getByLabel('Nombre',{exact:true}).fill('Paula');
+  await form.getByLabel('Apellido',{exact:true}).fill('Fuentes '+testInfo.project.name);
+  await form.getByLabel('Correo electrónico').fill(testInfo.project.name+'@example.test');
+  await form.getByLabel('Número de teléfono').fill('982478188');
+  await form.getByLabel('Horario',{exact:true}).fill(testInfo.project.name==='movil'?'22:00':'19:00');
+  await form.getByLabel('Origen',{exact:true}).selectOption('Otro');
+  await form.getByLabel('Origen personalizado').fill('Alojamiento');
+  await form.getByRole('button',{name:'Guardar'}).click();
+  await expect(form).toBeHidden();
+  await page.getByLabel('Perfil de demostración').selectOption('leader');
+  await expect(page.getByRole('heading',{name:'Operaciones del día'})).toBeVisible();
+  if(testInfo.project.name==='movil') await page.getByRole('button',{name:'Menú'}).click();
+  await page.getByRole('navigation').getByRole('link',{name:'Calendario'}).click();
+  await page.getByRole('button',{name:'Día',exact:true}).click();
+  const hour=testInfo.project.name==='movil'?'22:00':'19:00';
+  const trip=page.getByRole('row').filter({hasText:hour});
+  await trip.getByRole('button',{name:'Ver logística'}).click();
+  await expect(form.getByText(name)).toBeVisible();
+  await form.getByRole('button',{name:'Preparar logística'}).click();
+  await form.getByRole('group',{name:'Guías',exact:true}).getByLabel('Diego',{exact:true}).check();
+  await form.getByRole('group',{name:'Seguridad',exact:true}).getByLabel('Hannah',{exact:true}).check();
+  await form.getByRole('button',{name:'Guardar'}).click();
+  await expect(form).toBeHidden();
+  await expect(trip.getByText('En proceso',{exact:true})).toBeVisible();
+});
